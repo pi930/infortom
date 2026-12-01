@@ -4,16 +4,20 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Devis;
+use App\Models\QontoConnection;
 
 class AdminPaiementController extends Controller
 {
     public function index()
     {
-        $paiements = Devis::whereNotNull('paiement_date')
+        $paiements = Devis::with('factures')
+            ->whereNotNull('paiement_date')
             ->orderBy('paiement_date', 'desc')
             ->get();
 
-        return view('admin.paiements.index', compact('paiements'));
+        $qontoConnected = QontoConnection::query()->whereKey(1)->exists();
+
+        return view('admin.paiements.index', compact('paiements', 'qontoConnected'));
     }
 }
 

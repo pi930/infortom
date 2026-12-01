@@ -68,22 +68,31 @@
                         </a>
 
                         @if(!$d->acompte_possible && $d->paiement_type === null)
-                            <a href="{{ route('admin.devis.sendEmail', $d->id) }}" class="btn btn-sm btn-secondary mb-1">
-                                {{ $d->email_sent ? 'Renvoyer' : 'Envoyer' }} le lien de paiement ({{ $d->total_ttc }} €)
-                            </a>
+                            <form action="{{ route('admin.devis.sendEmail', $d->id) }}" method="POST" class="mb-1">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-secondary">
+                                    {{ $d->email_sent ? 'Renvoyer' : 'Envoyer' }} le lien de paiement ({{ $d->total_ttc }} €)
+                                </button>
+                            </form>
                         @endif
 
                         @if($d->acompte_possible && $d->paiement_type === null)
                             <span class="badge bg-warning text-dark">Acompte en attente</span>
-                            <a href="{{ route('admin.devis.sendEmail', $d->id) }}" class="btn btn-sm btn-secondary mb-1">
-                                Renvoyer le lien d'acompte ({{ $d->acompte }} €)
-                            </a>
+                            <form action="{{ route('admin.devis.sendEmail', $d->id) }}" method="POST" class="mb-1">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-secondary">
+                                    Renvoyer le lien d'acompte ({{ $d->acompte }} €)
+                                </button>
+                            </form>
                         @endif
 
                         @if($d->paiement_type === 'acompte')
-                            <a href="{{ route('admin.devis.sendReste', $d->id) }}" class="btn btn-sm btn-info mb-1">
-                                {{ $d->reste_email_sent ? 'Renvoyer' : 'Envoyer' }} le reste par mail ({{ $d->reste_a_payer }} €)
-                            </a>
+                            <form action="{{ route('admin.devis.sendReste', $d->id) }}" method="POST" class="mb-1">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-info">
+                                    {{ $d->reste_email_sent ? 'Renvoyer' : 'Envoyer' }} le reste par mail ({{ $d->reste_a_payer }} €)
+                                </button>
+                            </form>
                         @endif
 
                         @if(in_array($d->paiement_type, ['total', 'reste']))

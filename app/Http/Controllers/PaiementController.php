@@ -10,6 +10,7 @@ use Stripe\Checkout\Session;
 use App\Models\Devis;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Facture;
+use App\Services\Qonto\QontoInvoiceImportService;
 
 
 class PaiementController extends Controller
@@ -127,7 +128,7 @@ public function checkoutReste(Devis $devis)
 
     return redirect($session->url);
 }
- public function success(Request $request)
+ public function success(Request $request, QontoInvoiceImportService $qontoInvoices)
 {
     \Log::info('Retour Stripe atteint');
 
@@ -247,6 +248,11 @@ public function checkoutReste(Devis $devis)
 
             Storage::disk('public')->put($path, $pdf->output());
             $facture->update(['pdf_path' => $path]);
+        }
+
+        // La facture est déjà émise par Laravel : on l'importe dans Qonto sans la recréer.
+        if (!$facture->qonto_invoice_id && in_array($facture->qonto_status, [null, 'not_connected'], true)) {
+            $qontoInvoices->importIssuedInvoice($facture);
         }
 
         // Évite un nouvel envoi automatique quand Stripe recharge la page de retour.

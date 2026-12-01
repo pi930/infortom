@@ -22,6 +22,7 @@ class Facture extends Model
 'qonto_status',
 'qonto_attachment_id',
 'qonto_sent_at',
+    'qonto_attempted_at',
 'qonto_last_error',
 ];
 
@@ -30,6 +31,7 @@ class Facture extends Model
     'email_envoye_le' => 'datetime',
     'email_envoye' => 'boolean',
     'qonto_sent_at' => 'datetime',
+    'qonto_attempted_at' => 'datetime',
 ];
 
     public function devis()
