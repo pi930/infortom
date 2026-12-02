@@ -35,6 +35,11 @@
         <h2 style="text-align:center; margin-bottom:30px; color:white;">
             Connexion
         </h2>
+        @if ($errors->any())
+    <div role="alert" style="color:#b00020; margin-bottom:15px;">
+        {{ $errors->first() }}
+    </div>
+@endif
 
         <form action="{{ route('login') }}" method="POST"
               style="background:white;padding:25px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
