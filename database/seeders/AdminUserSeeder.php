@@ -15,6 +15,13 @@ class AdminUserSeeder extends Seeder
         if (!$email) {
             throw new \RuntimeException('ADMIN_EMAIL doit être configuré.');
         }
+        $phone = config('services.admin.phone');
+
+if (!$phone) {
+    throw new \RuntimeException('ADMIN_PHONE doit être configuré.');
+}
+
+
 
         // Si le compte existe déjà, ne touche ni à son mot de passe ni à son rôle.
         if (User::where('email', $email)->exists()) {
@@ -35,6 +42,7 @@ class AdminUserSeeder extends Seeder
                 'name' => 'Administrateur',
                 'password' => Hash::make($password),
                 'role' => 'admin',
+'phone' => $phone,
             ]
         );
     }
