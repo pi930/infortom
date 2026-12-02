@@ -9,42 +9,36 @@ use Illuminate\Support\Facades\Hash;
 class AdminUserSeeder extends Seeder
 {
     public function run(): void
-    {
-        $email = config('services.admin.email');
+{
+    $email = config('services.admin.email');
+    $phone = config('services.admin.phone');
+    $resetPassword = (bool) config('services.admin.reset_password', false);
 
-        if (!$email) {
-            throw new \RuntimeException('ADMIN_EMAIL doit être configuré.');
-        }
-        $phone = config('services.admin.phone');
-
-if (!$phone) {
-    throw new \RuntimeException('ADMIN_PHONE doit être configuré.');
-}
-
-
-
-        // Si le compte existe déjà, ne touche ni à son mot de passe ni à son rôle.
-        if (User::where('email', $email)->exists()) {
-            return;
-        }
-
-        $password = config('services.admin.initial_password');
-
-        if (!$password) {
-            throw new \RuntimeException(
-                'ADMIN_INITIAL_PASSWORD est requis pour créer le compte admin.'
-            );
-        }
-
-        User::firstOrCreate(
-            ['email' => $email],
-            [
-                'name' => 'Administrateur',
-                'password' => Hash::make($password),
-                'role' => 'admin',
-'phone' => $phone,
-            ]
-        );
+    if (!$email) {
+        throw new \RuntimeException('ADMIN_EMAIL doit être configuré.');
     }
-}
 
+    if (!$phone) {
+        throw new \RuntimeException('ADMIN_PHONE doit être configuré.');
+    }
+
+    $user = User::firstOrNew(['email' => $email]);
+
+    // Un compte existant n'est modifié que si la réinitialisation est activée.
+    if ($user->exists && !$resetPassword) {
+        return;
+    }
+
+    $password = config('services.admin.initial_password');
+
+    if (!$password) {
+        throw new \RuntimeException('ADMIN_INITIAL_PASSWORD est requis.');
+    }
+
+    $user->name = 'Administrateur';
+    $user->phone = $phone;
+    $user->role = 'admin';
+    $user->password = Hash::make($password);
+    $user->save();
+}
+}

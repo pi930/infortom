@@ -53,6 +53,7 @@ return [
     'email' => env('ADMIN_EMAIL'),
     'initial_password' => env('ADMIN_INITIAL_PASSWORD'),
     'phone' => env('ADMIN_PHONE'),
+    'reset_password' => env('ADMIN_RESET_PASSWORD', false),
 ],
 
 
