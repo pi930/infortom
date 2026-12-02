@@ -2,22 +2,39 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\User;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class AdminUserSeeder extends Seeder
 {
-    public function run()
+    public function run(): void
     {
-        User::updateOrCreate(
-            ['email' => 'thomaspierrard522@outlook.fr'],
+        $email = config('services.admin.email');
+
+        if (!$email) {
+            throw new \RuntimeException('ADMIN_EMAIL doit être configuré.');
+        }
+
+        // Si le compte existe déjà, ne touche ni à son mot de passe ni à son rôle.
+        if (User::where('email', $email)->exists()) {
+            return;
+        }
+
+        $password = config('services.admin.initial_password');
+
+        if (!$password) {
+            throw new \RuntimeException(
+                'ADMIN_INITIAL_PASSWORD est requis pour créer le compte admin.'
+            );
+        }
+
+        User::firstOrCreate(
+            ['email' => $email],
             [
                 'name' => 'Administrateur',
-                'password' => Hash::make('Sauveur.Ap1624'),
+                'password' => Hash::make($password),
                 'role' => 'admin',
-                'phone' => '0600000000',
-
             ]
         );
     }

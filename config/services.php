@@ -49,6 +49,10 @@ return [
     'oauth_base_url' => env('QONTO_OAUTH_BASE_URL', 'https://oauth.qonto.com'),
     'staging_token' => env('QONTO_STAGING_TOKEN'),
  ],
+ 'admin' => [
+    'email' => env('ADMIN_EMAIL'),
+    'initial_password' => env('ADMIN_INITIAL_PASSWORD'),
+],
 
 
 ];
