@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Auth\Events\Registered;
 
 class RegisterController extends Controller
 {
@@ -37,6 +38,8 @@ public function register(Request $request)
         'postal_code' => $request->postal_code,
         'role'        => 'user',
     ]);
+    event(new Registered($user));
+
 
     // ✔ Création automatique des coordonnées
     $user->coordonnee()->create([
@@ -47,7 +50,8 @@ public function register(Request $request)
         'telephone'   => $request->phone,
     ]);
 
-    return redirect()->route('login')->with('success', 'Compte créé avec succès.');
+   return redirect()->route('verification.notice')
+    ->with('success', 'Compte créé. Vérifiez votre adresse e-mail.');
 }
 
 
