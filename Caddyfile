@@ -17,7 +17,3 @@
     }
 }
 
-infortom-1.onrender.com {
-    redir https://infortom.fr{uri} permanent
-}
-

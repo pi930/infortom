@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -34,13 +35,29 @@ public function up(): void
         });
 }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
+        DB::table('service_configs')
+            ->orderBy('id')
+            ->chunkById(100, function ($rows) {
+                foreach ($rows as $row) {
+                    $data = json_decode(
+                        Crypt::decryptString($row->data),
+                        true,
+                        512,
+                        JSON_THROW_ON_ERROR
+                    );
+
+                    DB::table('service_configs')
+                        ->where('id', $row->id)
+                        ->update([
+                            'data' => json_encode($data, JSON_THROW_ON_ERROR),
+                        ]);
+                }
+            });
+
         Schema::table('service_configs', function (Blueprint $table) {
-            //
+            $table->json('data')->change();
         });
     }
 };
