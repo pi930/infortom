@@ -14,7 +14,10 @@ class ServiceConfig extends Model
     ];
 
     protected $casts = [
-        'data' => 'array'
+        'data' => 'array',
+    
+    'data' => 'encrypted:array'
+
     ];
 
     public function devis()
