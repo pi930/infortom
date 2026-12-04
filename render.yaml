@@ -16,7 +16,7 @@ services:
       - key: APP_DEBUG
         value: false
       - key: APP_URL
-        value: https://infortom-1.onrender.com
+        value: https://infortom.fr
       - key: DB_CONNECTION
         value: pgsql
       - key: DATABASE_URL

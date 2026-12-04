@@ -73,8 +73,11 @@ Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [LoginController::class, 'login'])
     ->middleware('throttle:5,1');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
-Route::get('/register', [RegisterController::class, 'showRegisterForm'])->name('register');
-Route::post('/register', [RegisterController::class, 'register']);
+Route::get('/register', [RegisterController::class, 'showRegisterForm'])
+    ->middleware('guest')
+    ->name('register');
+Route::post('/register', [RegisterController::class, 'register'])
+    ->middleware('guest');
 Route::get('/password/forgot', [ForgotPasswordController::class, 'showLinkRequestForm'])
     ->name('password.request');
 Route::post('/password/email', [ForgotPasswordController::class, 'sendResetLinkEmail'])
@@ -168,7 +171,7 @@ Route::prefix('admin')->middleware(['auth', 'isadmin'])->group(function () {
 
 // Espace client : les contrôleurs vérifient également la propriété des données.
 Route::middleware(['auth', 'verified'])->group(function ()  {
-    Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('user.dashboard');
     Route::get('/rendezvous', [UserRendezVousController::class, 'index'])->name('rendezvous.index');
     Route::post('/rendezvous/select', [UserRendezVousController::class, 'select'])->name('rendezvous.select');
     Route::delete('/rendezvous/{id}', [UserRendezVousController::class, 'destroy'])->name('rendezvous.delete');

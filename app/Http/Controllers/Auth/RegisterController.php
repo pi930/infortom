@@ -36,8 +36,10 @@ public function register(Request $request)
         'address'     => $request->address,
         'city'        => $request->city,
         'postal_code' => $request->postal_code,
-        'role'        => 'user',
     ]);
+    // Keep privileges out of mass assignment; public registrations are always users.
+    $user->role = 'user';
+    $user->save();
     event(new Registered($user));
 
 

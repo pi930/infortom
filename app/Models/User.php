@@ -19,7 +19,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'address',
         'postal_code',
         'city',
-        'role',
     ];
 
     protected $hidden = [
