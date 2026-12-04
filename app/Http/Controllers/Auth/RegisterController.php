@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Auth\Events\Registered;
 
 class RegisterController extends Controller
@@ -40,6 +41,8 @@ public function register(Request $request)
     // Keep privileges out of mass assignment; public registrations are always users.
     $user->role = 'user';
     $user->save();
+    Auth::login($user);
+    $request->session()->regenerate();
     event(new Registered($user));
 
 
