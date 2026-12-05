@@ -16,7 +16,6 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
-use App\Http\Controllers\DevisController;
 use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\Public\HomeController;
@@ -26,6 +25,8 @@ use App\Http\Controllers\User\UserDevisController;
 use App\Http\Controllers\User\UserMessageController;
 use App\Http\Controllers\User\UserRendezVousController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\DB;
+
 
 // Pages publiques
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -39,16 +40,17 @@ Route::post('/contact/send', [ContactController::class, 'send'])
 Route::view('/a-propos', 'apropos')->name('apropos');
 Route::view('/confidentialite', 'confidentialite')->name('confidentialite');
 Route::view('/mentions-legales', 'mentions-legales')->name('mentions-legales');
- Route::get('/email/verify', function () {    return view('auth.verify-email');})->middleware('auth')->name('verification.notice');Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
-    $request->fulfill();
-    $user = \App\Models\User::findOrFail($request->route('id'));
-    \App\Models\Devis::whereNull('user_id')        ->where('client_email', $user->email)        ->update([            'user_id' => $user->id        ]);
-    return redirect('/login')        ->with('success', 'Adresse e-mail vérifiée.');
-})->middleware(['signed'])->name('verification.verify');
-Route::post('/email/verification-notification', function (Request $request) {    $request->user()->sendEmailVerificationNotification();
-    return back()->with('message', 'Lien de vérification envoyé.');})->middleware(['auth', 'throttle:6,1'])->name('verification.send');// Authentificatio
-    Route::post('/devis/accepter', [DevisController::class, 'accepter'])
-        ->name('devis.accepter');
+// routes/web.php
+// Confirmation d'e-mail d'un devis (lien signé, sans connexion)
+Route::get('/email/confirm/{devis}', function ($devis) {
+    DB::table('devis')
+        ->where('id', $devis)
+        ->whereNull('email_verified_at')
+        ->update(['email_verified_at' => now()]);
+
+    return redirect('/')->with('success', 'Adresse e-mail confirmée.');
+})->middleware('signed')->name('email.confirm');
+
 // Authentification
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [LoginController::class, 'login'])
@@ -167,10 +169,7 @@ Route::middleware(['auth', 'verified'])->group(function ()  {
         ->name('user.devis.uploadBoth');
     Route::get('/user/devis/{id}/download-both', [UserDevisController::class, 'downloadBoth'])
         ->name('user.devis.downloadBoth');
-  
- 
-    Route::post('/devis/accepter', [DevisController::class, 'accepter'])
-        ->name('devis.accepter');
+  });
 
 // Paiements Stripe : ces liens sont aussi utilisés dans les e-mails envoyés aux clients.
 Route::get('/paiement/total/{devis}', [PaiementController::class, 'checkoutTotal'])->name('paiement.total');
@@ -181,4 +180,3 @@ Route::get('/paiement/cancel', [PaiementController::class, 'cancel'])->name('pai
 
 // Conservé pour les notifications Stripe si le webhook est activé dans Stripe.
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])->name('stripe.webhook');
-});

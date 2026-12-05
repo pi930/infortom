@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+
+
 
 class AdminDevisController extends Controller
 {
@@ -153,13 +156,18 @@ Fait à Cannes, le " . date('d/m/Y') . ".
         $paymentLink = $acompte_possible
             ? route('paiement.acompte', $devis->id)
             : route('paiement.total', $devis->id);
+            $confirmUrl = URL::temporarySignedRoute(
+    'email.confirm',
+    now()->addDays(7),
+    ['devis' => $devis->id]
+);
 
         // Envoi email SEULEMENT si acompte_possible = true
         if ($acompte_possible) {
 
             try {
 
-                Mail::send([], [], function ($message) use ($devis, $contrat, $paymentLink) {
+                Mail::send([], [], function ($message) use ($devis, $contrat, $paymentLink, $confirmUrl) {
                     $message->to($devis->client_email)
                             ->subject("Votre devis Infortom #{$devis->id}")
                             ->text("
@@ -177,6 +185,9 @@ Contrat :
 
 Pour payer l'acompte de 100 €, cliquez ici :
 {$paymentLink}
+
+Pour confirmer votre adresse e-mail :
+{$confirmUrl}
 
 Cordialement,
 Infortom
@@ -208,6 +219,7 @@ Infortom
         return redirect()->route('admin.devis.index')
             ->with('success', 'Devis créé.');
     }
+ 
 
     public function sendResteEmail(Devis $devis)
     {
@@ -246,44 +258,51 @@ Infortom
     }
 
     public function sendEmail(Devis $devis)
-    {
-        if ($devis->acompte_possible) {
-            $paymentLink = route('paiement.acompte', $devis->id);
-            $texte = "Acompte à régler : 100 €\n"
-                   . "Reste à payer après l'acompte : " . ($devis->total_ttc - 100) . " €\n"
-                   . "Lien pour payer l'acompte : {$paymentLink}";
-            $sujet = "Acompte - Devis Infortom #{$devis->id}";
-        } else {
-            $paymentLink = route('paiement.total', $devis->id);
-            $texte = "Montant total : {$devis->total_ttc} €\n"
-                   . "Lien : {$paymentLink}";
-            $sujet = "Paiement - Devis Infortom #{$devis->id}";
-        }
+{
+    // Lien de confirmation d'e-mail (signé, valable 7 jours)
+    $confirmUrl = URL::temporarySignedRoute(
+        'email.confirm',
+        now()->addDays(7),
+        ['devis' => $devis->id]
+    );
 
-        try {
-
-            Mail::raw(
-                "Bonjour {$devis->client_name},\n\n"
-                . "Voici le lien pour régler votre devis #{$devis->id}.\n\n"
-                . $texte . "\n\n"
-                . "Cordialement,\nInfortom\n06400 Cannes",
-                function ($message) use ($devis, $sujet) {
-                    $message->to($devis->client_email)->subject($sujet);
-                }
-            );
-
-            $devis->email_sent = true;
-            $devis->save();
-
-        } catch (\Throwable $e) {
-
-            Log::error('Erreur mail paiement devis #' . $devis->id . ' : ' . $e->getMessage());
-
-            return back()->with('error', 'Erreur lors de l\'envoi du mail : ' . $e->getMessage());
-        }
-
-        return back()->with('success', 'Email de paiement envoyé au client.');
+    if ($devis->acompte_possible) {
+        $paymentLink = route('paiement.acompte', $devis->id);
+        $texte = "Acompte à régler : 100 €\n"
+               . "Reste à payer après l'acompte : " . ($devis->total_ttc - 100) . " €\n"
+               . "Lien pour payer l'acompte : {$paymentLink}";
+        $sujet = "Acompte - Devis Infortom #{$devis->id}";
+    } else {
+        $paymentLink = route('paiement.total', $devis->id);
+        $texte = "Montant total : {$devis->total_ttc} €\n"
+               . "Lien : {$paymentLink}";
+        $sujet = "Paiement - Devis Infortom #{$devis->id}";
     }
+
+    try {
+        Mail::raw(
+            "Bonjour {$devis->client_name},\n\n"
+            . "Voici le lien pour régler votre devis #{$devis->id}.\n\n"
+            . $texte . "\n\n"
+            . "Pour confirmer votre adresse e-mail :\n{$confirmUrl}\n\n"
+            . "Cordialement,\nInfortom\n06400 Cannes",
+            function ($message) use ($devis, $sujet) {
+                $message->to($devis->client_email)->subject($sujet);
+            }
+        );
+
+        $devis->email_sent = true;
+        $devis->save();
+
+    } catch (\Throwable $e) {
+
+        Log::error('Erreur mail paiement devis #' . $devis->id . ' : ' . $e->getMessage());
+
+        return back()->with('error', 'Erreur lors de l\'envoi du mail : ' . $e->getMessage());
+    }
+
+    return back()->with('success', 'Email de paiement envoyé au client.');
+}
 
     public function show(Devis $devis)
     {
