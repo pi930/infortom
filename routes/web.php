@@ -39,32 +39,21 @@ Route::post('/contact/send', [ContactController::class, 'send'])
 Route::view('/a-propos', 'apropos')->name('apropos');
 Route::view('/confidentialite', 'confidentialite')->name('confidentialite');
 Route::view('/mentions-legales', 'mentions-legales')->name('mentions-legales');
-Route::get('/email/verify', function () {
-    return view('auth.verify-email');
-})->middleware('auth')->name('verification.notice');
-Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
+Route::get('/email/verify/{id}/{hash}', function (Request $request, $id, $hash) {
+    $user = \App\Models\User::findOrFail($id);
 
-    $request->fulfill();
+    abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
 
-    $user = \App\Models\User::findOrFail($request->route('id'));
+    if (! $user->hasVerifiedEmail()) {
+        $user->markEmailAsVerified();
+    }
 
     \App\Models\Devis::whereNull('user_id')
         ->where('client_email', $user->email)
-        ->update([
-            'user_id' => $user->id
-        ]);
+        ->update(['user_id' => $user->id]);
 
-    return redirect('/login')
-        ->with('success', 'Adresse e-mail vérifiée.');
-
-})->middleware(['signed'])->name('verification.verify');
-
-Route::post('/email/verification-notification', function (Request $request) {
-    $request->user()->sendEmailVerificationNotification();
-
-    return back()->with('message', 'Lien de vérification envoyé.');
-})->middleware(['auth', 'throttle:6,1'])->name('verification.send');
-// Authentificatio
+    return redirect('/login')->with('success', 'Adresse e-mail vérifiée.');
+})->middleware('signed')->name('verification.verify');
     Route::post('/devis/accepter', [DevisController::class, 'accepter'])
         ->name('devis.accepter');
 // Authentification
