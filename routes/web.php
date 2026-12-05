@@ -46,7 +46,7 @@ Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $requ
 
     $request->fulfill();
 
-    $user = $request->user();
+    $user = \App\Models\User::findOrFail($request->route('id'));
 
     \App\Models\Devis::whereNull('user_id')
         ->where('client_email', $user->email)
@@ -54,11 +54,10 @@ Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $requ
             'user_id' => $user->id
         ]);
 
-    return redirect('/dashboard')
+    return redirect('/login')
         ->with('success', 'Adresse e-mail vérifiée.');
-})
-->middleware(['auth', 'signed'])
-->name('verification.verify');
+
+})->middleware(['signed'])->name('verification.verify');
 
 Route::post('/email/verification-notification', function (Request $request) {
     $request->user()->sendEmailVerificationNotification();
