@@ -180,3 +180,11 @@ Route::get('/paiement/cancel', [PaiementController::class, 'cancel'])->name('pai
 
 // Conservé pour les notifications Stripe si le webhook est activé dans Stripe.
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])->name('stripe.webhook');
+Route::get('/test-signature/{devis}', function (\Illuminate\Http\Request $request, $devis) {
+
+    dd([
+        'full_url' => $request->fullUrl(),
+        'hasValidSignature' => $request->hasValidSignature(),
+    ]);
+
+})->middleware('signed');
