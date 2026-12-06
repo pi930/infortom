@@ -43,13 +43,19 @@ Route::view('/mentions-legales', 'mentions-legales')->name('mentions-legales');
 // routes/web.php
 // Confirmation d'e-mail d'un devis (lien signé, sans connexion)
 Route::get('/email/confirm/{devis}', function ($devis) {
+
     DB::table('devis')
         ->where('id', $devis)
         ->whereNull('email_verified_at')
-        ->update(['email_verified_at' => now()]);
+        ->update([
+            'email_verified_at' => now()
+        ]);
 
-    return redirect('/')->with('success', 'Adresse e-mail confirmée.');
-})->middleware('signed')->name('email.confirm');
+    return redirect('/')
+        ->with('success', 'Adresse e-mail confirmée.');
+
+})
+->name('email.confirm');
 
 // Authentification
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -180,11 +186,3 @@ Route::get('/paiement/cancel', [PaiementController::class, 'cancel'])->name('pai
 
 // Conservé pour les notifications Stripe si le webhook est activé dans Stripe.
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])->name('stripe.webhook');
-Route::get('/test-signature/{devis}', function (\Illuminate\Http\Request $request, $devis) {
-
-    dd([
-        'full_url' => $request->fullUrl(),
-        'hasValidSignature' => $request->hasValidSignature(),
-    ]);
-
-})->middleware('signed');
