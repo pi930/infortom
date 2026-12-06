@@ -48,14 +48,13 @@ Route::get('/email/confirm/{devis}', function ($devis) {
         ->where('id', $devis)
         ->whereNull('email_verified_at')
         ->update([
-            'email_verified_at' => now()
+            'email_verified_at' => now(),
         ]);
 
     return redirect('/')
         ->with('success', 'Adresse e-mail confirmée.');
 
-})
-->name('email.confirm');
+})->name('email.confirm');
 
 // Authentification
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
