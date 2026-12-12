@@ -44,10 +44,11 @@ return [
     'client_id' => env('QONTO_CLIENT_ID'),
     'client_secret' => env('QONTO_CLIENT_SECRET'),
     'redirect_uri' => env('QONTO_REDIRECT_URI'),
-    'scopes' => env('QONTO_SCOPES', 'offline_access client_invoice.write client_invoices.read'),
+    'scopes' => env('QONTO_SCOPES', 'offline_access client.read client.write client_invoice.write client_invoices.read'),
     'api_base_url' => env('QONTO_API_BASE_URL', 'https://thirdparty.qonto.com'),
     'oauth_base_url' => env('QONTO_OAUTH_BASE_URL', 'https://oauth.qonto.com'),
     'staging_token' => env('QONTO_STAGING_TOKEN'),
+    'invoice_iban' => env('QONTO_INVOICE_IBAN'),
  ],
 'admin' => [
     'email' => env('ADMIN_EMAIL'),

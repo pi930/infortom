@@ -61,39 +61,21 @@
                     <td>{{ $p->paiement_date->format('d/m/Y H:i') }}</td>
 
                     <td>
-                        @php
-                            $filename = "facture_{$p->paiement_type}_devis_{$p->id}.pdf";
-                        @endphp
-
                         <div class="d-flex flex-column gap-1">
                             <a href="{{ route('admin.devis.show', $p->id) }}" class="btn btn-sm btn-outline-primary">
                                 Voir le devis
-                            </a>
-
-                            <a href="{{ route('admin.facture.show', $p->id) }}" class="btn btn-sm btn-outline-success">
-                                Voir la facture
                             </a>
 
                             <a href="{{ route('admin.service.config.form', $p->id) }}" class="btn btn-sm btn-outline-secondary">
                                 🛠️ Configurer le service
                             </a>
 
-  <a href="{{ route('admin.facture.download', $p->id) }}" class="btn btn-sm btn-success">
-    ⬇️ Télécharger la facture
-</a>
-
-                            <form action="{{ route('admin.facture.send', $p->id) }}" method="POST"
-                                  onsubmit="return confirm('Envoyer la facture au client ?')">
-                                @csrf
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">✉️ Envoyer au client</button>
-                            </form>
-
                             @foreach($p->factures as $facture)
                                 <div class="border rounded p-2 mt-1">
                                     <small>
-                                        {{ $facture->numero }} · Qonto :
+                                        {{ $facture->numero }} · Facture Qonto :
                                         @if($facture->qonto_status === 'paid')
-                                            <span class="text-success">importée et marquée payée</span>
+                                            <span class="text-success">émise et payée</span>
                                         @elseif($facture->qonto_status === 'payment_sync_failed')
                                             <span class="text-warning">importée, statut payé à synchroniser</span>
                                         @elseif($facture->qonto_status === 'failed')
@@ -101,7 +83,7 @@
                                         @elseif($facture->qonto_status === 'unknown')
                                             <span class="text-warning">résultat à vérifier</span>
                                         @elseif($facture->qonto_status === 'sending')
-                                            <span class="text-muted">import en cours</span>
+                                            <span class="text-muted">création en cours</span>
                                         @elseif($facture->qonto_status === 'not_connected')
                                             <span class="text-muted">à connecter</span>
                                         @else
@@ -112,7 +94,7 @@
                                         <form action="{{ route('admin.facture.qonto.import', $facture) }}" method="POST" class="mt-1">
                                             @csrf
                                             <button type="submit" class="btn btn-sm btn-outline-primary">
-                                                {{ $facture->qonto_status === 'failed' ? 'Réessayer l’import dans Qonto' : 'Importer cette facture dans Qonto' }}
+                                                {{ $facture->qonto_status === 'failed' ? 'Réessayer la création Qonto' : 'Créer la facture dans Qonto' }}
                                             </button>
                                         </form>
                                     @elseif($facture->qonto_status === 'unknown')
@@ -121,7 +103,7 @@
                                             @csrf
                                             <input type="hidden" name="force_unknown" value="1">
                                             <button type="submit" class="btn btn-sm btn-outline-warning">
-                                                Vérifier puis réessayer l’import
+                                                Vérifier puis réessayer la création
                                             </button>
                                         </form>
                                     @elseif($facture->qonto_status === 'payment_sync_failed')
@@ -134,6 +116,14 @@
                                     @endif
                                     @if($facture->qonto_last_error)
                                         <small class="d-block text-danger">{{ $facture->qonto_last_error }}</small>
+                                    @endif
+                                    @if($facture->qonto_invoice_url)
+                                        <a class="btn btn-sm btn-outline-success mt-1" href="{{ $facture->qonto_invoice_url }}" target="_blank" rel="noopener">Ouvrir la facture Qonto</a>
+                                    @endif
+                                    @if($facture->qonto_einvoicing_status === 'processing')
+                                        <small class="d-block text-muted">Transmission électronique en cours</small>
+                                    @elseif($facture->qonto_einvoicing_status === 'email_sent')
+                                        <small class="d-block text-muted">Envoyée par e-mail via Qonto</small>
                                     @endif
                                 </div>
                             @endforeach

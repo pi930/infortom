@@ -3,14 +3,10 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Stripe\Stripe;
 use Stripe\Checkout\Session;
 use App\Models\Devis;
-use Barryvdh\DomPDF\Facade\Pdf;
-use App\Models\Facture;
-use App\Services\Qonto\QontoInvoiceImportService;
+use App\Services\Stripe\PaidCheckoutProcessor;
 
 
 class PaiementController extends Controller
@@ -128,7 +124,7 @@ public function checkoutReste(Devis $devis)
 
     return redirect($session->url);
 }
- public function success(Request $request, QontoInvoiceImportService $qontoInvoices)
+ public function success(Request $request, PaidCheckoutProcessor $processor)
 {
     \Log::info('Retour Stripe atteint');
 
@@ -154,132 +150,16 @@ public function checkoutReste(Devis $devis)
             ->with('error', 'Paiement non confirmé.');
     }
 
-    $devisId = $session->metadata->devis_id ?? null;
-    $typePaiement = $session->metadata->type_paiement ?? null;
-    $devis = $devisId ? Devis::find($devisId) : null;
-
-    if (!$devis || !in_array($typePaiement, ['total', 'acompte', 'reste'], true)) {
-        return redirect()->route('home')
-            ->with('error', 'Devis ou type de paiement introuvable.');
-    }
-
-    $typeFacture = match ($typePaiement) {
-        'total' => 'totale',
-        'acompte' => 'acompte',
-        'reste' => 'solde',
-    };
-
-    $montant = match ($typePaiement) {
-        'total' => $devis->total_ttc,
-        'acompte' => 100,
-        'reste' => $devis->total_ttc - 100,
-    };
-
-    // Enregistre le paiement seulement s'il ne l'est pas déjà.
-    // Même s'il est déjà enregistré, on continue pour réparer/générer la facture.
-    if ($devis->paiement_type !== $typePaiement) {
-        $devis->statut = $typePaiement === 'acompte' ? 'acompte_payé' : 'payé';
-        $devis->paiement_type = $typePaiement;
-        $devis->paiement_date = now();
-        $devis->save();
-    }
-
     try {
-        $facture = $devis->factures()
-            ->where('type', $typeFacture)
-            ->first();
-
-        $nouvelleFacture = false;
-
+        $facture = $processor->process($session);
         if (!$facture) {
-
-    $derniereFacture = Facture::latest('id')->first();
-
-    $prochainNumero = $derniereFacture
-        ? $derniereFacture->id + 1
-        : 1;
-
-    $numero = 'FAC-' . now()->format('Y') . '-' .
-        str_pad($prochainNumero, 4, '0', STR_PAD_LEFT);
-
-    $montantFacture = match ($typePaiement) {
-        'acompte' => 100,
-        'reste'   => $devis->total_ttc - 100,
-        default   => $devis->total_ttc,
-    };
-
-    $facture = $devis->factures()->create([
-
-        'numero' => $numero,
-
-        'type' => match ($typePaiement) {
-            'acompte' => 'acompte',
-            'reste'   => 'solde',
-            default   => 'totale',
-        },
-
-        'montant' => $montantFacture,
-
-        'montant_ht' => $montantFacture,
-
-        'montant_ttc' => $montantFacture,
-
-        'tva' => 0,
-
-        'date_facture' => now(),
-
-        'email_envoye' => false,
-
-        'email_envoye_le' => null,
-    ]);
-
-    $nouvelleFacture = true;
-}
-
-        $path = "factures/facture_{$typePaiement}_devis_{$devis->id}.pdf";
-
-        if (!$facture->pdf_path || !Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->makeDirectory('factures');
-
-            $pdf = Pdf::loadView("pdf.facture_{$typePaiement}", [
-                'devis' => $devis,
-                'facture' => $facture,
-            ]);
-
-            Storage::disk('public')->put($path, $pdf->output());
-            $facture->update(['pdf_path' => $path]);
+            return redirect()->route('home')->with('error', 'Paiement non confirmé.');
         }
-
-        // La facture est déjà émise par Laravel : on l'importe dans Qonto sans la recréer.
-        if (!$facture->qonto_invoice_id && in_array($facture->qonto_status, [null, 'not_connected'], true)) {
-            $qontoInvoices->importIssuedInvoice($facture);
-        }
-
-        // Évite un nouvel envoi automatique quand Stripe recharge la page de retour.
-        if ($nouvelleFacture) {
-            Mail::send('emails.facture', [
-    'devis' => $devis,
-    'facture' => $facture,
-], function ($message) use ($devis, $path) {
-
-    $message->to($devis->client_email)
-        ->subject("Votre facture - Devis #{$devis->id}")
-        ->attach(Storage::disk('public')->path($path));
-
-});
-
-$facture->update([
-    'email_envoye' => true,
-    'email_envoye_le' => now(),
-]);
-
-\Log::info('Facture envoyée à : '.$devis->client_email);}
     } catch (\Throwable $e) {
-        \Log::error('Erreur lors de la création de la facture : '.$e->getMessage());
-        report($e);
+        \Log::error('Erreur de traitement du paiement : '.$e->getMessage());
 
         return redirect()->route('home')
-            ->with('error', 'Paiement reçu, mais la facture n’a pas pu être générée. Contacte Infortom.');
+            ->with('error', 'Paiement reçu, mais le traitement de la facture est en cours de vérification. Contacte Infortom si nécessaire.');
     }
 
     return redirect()->route('home')

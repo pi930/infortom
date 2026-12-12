@@ -19,7 +19,8 @@ class UserDevisController extends Controller
     // 🔥 Récupération du contrat depuis la base
     $contrat = $devis->contrat;
 
-    return view('user.devis.show', compact('devis', 'contratVisible', 'contrat'));
+    $factures = $devis->factures()->get();
+    return view('user.devis.show', compact('devis', 'contratVisible', 'contrat', 'factures'));
 }
 public function index()
 {

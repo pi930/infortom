@@ -12,14 +12,14 @@ class QontoInvoiceController extends Controller
     public function import(Request $request, Facture $facture, QontoInvoiceImportService $service)
     {
         if (!$facture->devis?->paiement_date) {
-            return back()->with('error', 'Seules les factures d’un paiement confirmé peuvent être importées dans Qonto.');
+            return back()->with('error', 'La facture Qonto ne peut être créée qu’après confirmation du paiement.');
         }
 
         $service->importIssuedInvoice($facture, true, $request->boolean('force_unknown'));
 
         $facture = $facture->fresh();
         if ($facture->qonto_status === 'paid') {
-            return back()->with('success', 'Facture importée dans Qonto.');
+            return back()->with('success', 'Facture Qonto créée et paiement synchronisé.');
         }
 
         if ($facture->qonto_invoice_id) {

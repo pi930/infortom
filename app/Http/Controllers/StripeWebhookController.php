@@ -6,11 +6,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Stripe\Stripe;
 use Stripe\Webhook;
-use App\Models\Devis;
+use App\Services\Stripe\PaidCheckoutProcessor;
 
 class StripeWebhookController extends Controller
 {
-    public function handle(Request $request)
+    public function handle(Request $request, PaidCheckoutProcessor $processor)
     {
         // Récupération de la signature envoyée par Stripe
         $signature = $request->header('Stripe-Signature');
@@ -54,49 +54,12 @@ class StripeWebhookController extends Controller
             return response('Payment not completed', 200);
         }
 
-        $devisId = $session->metadata->devis_id ?? null;
-        $typePaiement = $session->metadata->type_paiement ?? null;
-
-        if (!$devisId || !in_array($typePaiement, ['total', 'acompte', 'reste'], true)) {
-            Log::warning('Stripe Checkout session has invalid quote or payment metadata.');
-            return response('Invalid payment metadata', 200);
+        try {
+            $processor->process($session);
+        } catch (\Throwable $e) {
+            Log::error('Traitement du paiement Stripe échoué: ' . $e->getMessage(), ['session_id' => $session->id ?? null]);
+            return response('Payment processing failed; retry required', 500);
         }
-
-        $devis = Devis::find($devisId);
-        if (!$devis) {
-            Log::error("Devis introuvable pour l'ID : {$devisId}");
-            return response('Quote not found', 200);
-        }
-
-        $expectedAmount = match ($typePaiement) {
-            'total' => (int) round($devis->total_ttc * 100),
-            'acompte' => $devis->acompte_possible ? 10000 : null,
-            'reste' => $devis->paiement_type === 'acompte'
-                ? (int) round(($devis->total_ttc - 100) * 100)
-                : null,
-        };
-
-        if (($session->metadata->site ?? null) !== 'infortom'
-            || $expectedAmount === null
-            || (int) ($session->amount_total ?? -1) !== $expectedAmount
-            || strtolower((string) ($session->currency ?? '')) !== 'eur') {
-            Log::warning("Stripe Checkout session ne correspond pas au devis #{$devis->id}.");
-            return response('Payment does not match quote', 200);
-        }
-
-        // Ignore les répétitions d'événements et les anciens acomptes reçus après règlement total.
-        if ($devis->statut === 'payé'
-            || ($devis->paiement_type === $typePaiement && $devis->paiement_date)) {
-            return response('Already handled', 200);
-        }
-
-        $devis->statut = $typePaiement === 'acompte' ? 'acompte_payé' : 'payé';
-        $devis->paiement_type = $typePaiement;
-        $devis->paiement_date = now();
-        $devis->save();
-
-        Log::info("Paiement Stripe confirmé pour le devis #{$devis->id}");
-
 
         return response('Webhook handled', 200);
     }

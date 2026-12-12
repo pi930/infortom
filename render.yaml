@@ -31,6 +31,12 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      - key: QONTO_CLIENT_ID
+        sync: false
+      - key: QONTO_CLIENT_SECRET
+        sync: false
+      - key: QONTO_INVOICE_IBAN
+        sync: false
 
 databases:
   - name: infortom-db-2

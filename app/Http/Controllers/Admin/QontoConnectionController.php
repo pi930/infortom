@@ -75,6 +75,6 @@ class QontoConnectionController extends Controller
         ])->save();
 
         return redirect()->route('admin.paiements.index')
-            ->with('success', 'Qonto est connecté. Les prochaines factures payées pourront être importées automatiquement.');
+            ->with('success', 'Qonto est connecté. Les prochains paiements confirmés déclencheront la création des factures Qonto.');
     }
 }

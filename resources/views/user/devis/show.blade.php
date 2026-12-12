@@ -12,19 +12,6 @@ $labels = [
 // Prestations (tableau ou JSON selon le cast du modèle)
 $items = is_array($devis->items) ? $devis->items : (json_decode($devis->items, true) ?? []);
 
-// Factures existantes sur le disque public
-$factureLabels = [
-    'acompte' => 'Télécharger la facture d\'acompte',
-    'reste'   => 'Télécharger la facture du solde',
-    'total'   => 'Télécharger la facture',
-];
-$factures = [];
-foreach (array_keys($factureLabels) as $type) {
-    $file = "factures/facture_{$type}_devis_{$devis->id}.pdf";
-    if (\Illuminate\Support\Facades\Storage::disk('public')->exists($file)) {
-        $factures[$type] = \Illuminate\Support\Facades\Storage::disk('public')->url($file);
-    }
-}
 @endphp
 
 <style>
@@ -133,18 +120,21 @@ foreach (array_keys($factureLabels) as $type) {
                 <p style="color:green; font-weight:bold; margin-top:15px;">Devis entièrement réglé. Merci !</p>
             @endif
 
-            {{-- Factures --}}
-            @foreach($factures as $type => $url)
-                <div>
-                    <a href="{{ $url }}"
-                       style="display:inline-flex; align-items:center; margin-top:15px;
-                              color:#007bff; font-weight:bold; text-decoration:none;">
-                        <svg style="width:22px; margin-right:8px;" fill="currentColor" viewBox="0 0 16 16">
-                            <path d="M.5 9.9a.5.5 0 0 1 .5-.5h4v-8a.5.5 0 0 1 1 0v8h4a.5.5 0 0 1 .354.854l-4 4a.5.5 0 0 1-.708 0l-4-4A.5.5 0 0 1 .5 9.9z"/>
-                        </svg>
-                        {{ $factureLabels[$type] }}
-                    </a>
-                </div>
+            {{-- Les factures officielles sont désormais émises par Qonto. --}}
+            @foreach($factures as $facture)
+                <p class="mt-3 mb-1"><strong>Facture {{ $facture->numero }}</strong></p>
+                @if($facture->qonto_status === 'paid')
+                    <p class="text-success">Paiement confirmé et facture synchronisée avec Qonto.</p>
+                    @if($facture->qonto_einvoicing_status === 'processing')
+                        <p>Transmission électronique en cours via Qonto.</p>
+                    @elseif($facture->qonto_einvoicing_status === 'email_sent')
+                        <p>La facture a été envoyée par e-mail via Qonto.</p>
+                    @endif
+                @elseif($facture->qonto_status === 'not_connected')
+                    <p>Le paiement est confirmé. La facture Qonto sera émise dès que le compte sera connecté.</p>
+                @else
+                    <p>Le paiement est confirmé. La facture Qonto est en cours de traitement.</p>
+                @endif
             @endforeach
 
             <p style="margin-top:20px;"><strong>Date :</strong> {{ $devis->created_at->format('d/m/Y H:i') }}</p>
