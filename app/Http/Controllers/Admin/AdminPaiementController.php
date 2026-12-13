@@ -15,7 +15,8 @@ class AdminPaiementController extends Controller
             ->orderBy('paiement_date', 'desc')
             ->get();
 
-        $qontoConnected = QontoConnection::query()->whereKey(1)->exists();
+        $apiKeyConfigured = config('services.qonto.api_login') && config('services.qonto.api_secret');
+        $qontoConnected = $apiKeyConfigured || QontoConnection::query()->whereKey(1)->exists();
 
         return view('admin.paiements.index', compact('paiements', 'qontoConnected'));
     }

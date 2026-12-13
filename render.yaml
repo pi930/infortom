@@ -35,6 +35,10 @@ services:
         sync: false
       - key: QONTO_CLIENT_SECRET
         sync: false
+      - key: QONTO_API_LOGIN
+        sync: false
+      - key: QONTO_API_SECRET
+        sync: false
       - key: QONTO_INVOICE_IBAN
         sync: false
 

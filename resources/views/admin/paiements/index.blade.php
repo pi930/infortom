@@ -13,7 +13,7 @@
 
 <div class="d-flex align-items-center gap-3 mb-3">
     @if($qontoConnected)
-        <span class="badge bg-success">Qonto connecté</span>
+        <span class="badge bg-success">Accès Qonto configuré</span>
     @else
         <span class="badge bg-secondary">Qonto non connecté</span>
         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.qonto.connect') }}">Connecter Qonto</a>

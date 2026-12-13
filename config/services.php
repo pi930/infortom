@@ -41,6 +41,8 @@ return [
 ],
 
  'qonto' => [
+    'api_login' => env('QONTO_API_LOGIN'),
+    'api_secret' => env('QONTO_API_SECRET'),
     'client_id' => env('QONTO_CLIENT_ID'),
     'client_secret' => env('QONTO_CLIENT_SECRET'),
     'redirect_uri' => env('QONTO_REDIRECT_URI'),

@@ -50,7 +50,7 @@ class QontoInvoiceImportService
         }
 
         $connection = QontoConnection::query()->find(1);
-        if (!$connection) {
+        if (!$this->hasApiKey() && !$connection) {
             $facture->update([
                 'qonto_status' => 'not_connected',
                 'qonto_last_error' => 'Qonto n’est pas encore connecté depuis l’administration.',
@@ -79,7 +79,7 @@ class QontoInvoiceImportService
                 throw new RuntimeException('Le devis lié à cette facture est introuvable.');
             }
 
-            $token = $this->accessToken($connection);
+            $token = $this->hasApiKey() ? null : $this->accessToken($connection);
             $clientId = $this->resolveClient($devis, $token, $connection);
             $devis->update(['qonto_client_id' => $clientId]);
 
@@ -139,9 +139,12 @@ class QontoInvoiceImportService
         }
 
         try {
-            $connection = QontoConnection::query()->findOrFail(1);
+            $connection = QontoConnection::query()->find(1);
+            if (!$this->hasApiKey() && !$connection) {
+                throw new RuntimeException('Qonto n’est pas encore connecté depuis l’administration.');
+            }
             $baseUrl = $this->apiUrl('/v2/client_invoices/' . rawurlencode($facture->qonto_invoice_id));
-            $token = $this->accessToken($connection);
+            $token = $this->hasApiKey() ? null : $this->accessToken($connection);
             $detailsResponse = $this->request('get', $baseUrl, $connection, [], $token);
             $invoice = $detailsResponse->json('client_invoice', []);
 
@@ -219,7 +222,7 @@ class QontoInvoiceImportService
         }
     }
 
-    private function resolveClient(Devis $devis, string &$token, QontoConnection $connection): string
+    private function resolveClient(Devis $devis, ?string &$token, ?QontoConnection $connection): string
     {
         if ($devis->qonto_client_id) {
             return $devis->qonto_client_id;
@@ -411,8 +414,11 @@ class QontoInvoiceImportService
     private function reconcileUnknownCreation(Facture $facture): void
     {
         try {
-            $connection = QontoConnection::query()->findOrFail(1);
-            $token = $this->accessToken($connection);
+            $connection = QontoConnection::query()->find(1);
+            if (!$this->hasApiKey() && !$connection) {
+                throw new RuntimeException('Qonto n’est pas encore connecté depuis l’administration.');
+            }
+            $token = $this->hasApiKey() ? null : $this->accessToken($connection);
             $query = [
                 'filter[created_at_from]' => ($facture->qonto_attempted_at ?? now()->subHour())->copy()->subMinutes(2)->toIso8601String(),
                 'sort_by' => 'created_at:desc',
@@ -453,11 +459,20 @@ class QontoInvoiceImportService
     private function request(
         string $method,
         string $url,
-        QontoConnection $connection,
+        ?QontoConnection $connection,
         array $payload = [],
         ?string $token = null,
         array $query = []
     ): Response {
+        if ($this->hasApiKey()) {
+            $response = $this->sendRequest($method, $url, $this->apiKeyValue(), $payload, $query, true);
+            $response->throw();
+            return $response;
+        }
+
+        if (!$connection) {
+            throw new RuntimeException('Identifiants Qonto manquants.');
+        }
         $token ??= $this->accessToken($connection);
         $response = $this->sendRequest($method, $url, $token, $payload, $query);
         if ($response->status() === 401) {
@@ -468,9 +483,12 @@ class QontoInvoiceImportService
         return $response;
     }
 
-    private function sendRequest(string $method, string $url, string $token, array $payload, array $query): Response
+    private function sendRequest(string $method, string $url, string $token, array $payload, array $query, bool $isApiKey = false): Response
     {
-        $request = Http::withToken($token)->timeout(20);
+        $request = Http::timeout(20);
+        $request = $isApiKey
+            ? $request->withHeader('Authorization', $token)
+            : $request->withToken($token);
         if (config('services.qonto.staging_token')) {
             $request = $request->withHeader('X-Qonto-Staging-Token', config('services.qonto.staging_token'));
         }
@@ -485,6 +503,16 @@ class QontoInvoiceImportService
     private function apiUrl(string $path): string
     {
         return rtrim(config('services.qonto.api_base_url'), '/') . $path;
+    }
+
+    private function hasApiKey(): bool
+    {
+        return filled(config('services.qonto.api_login')) && filled(config('services.qonto.api_secret'));
+    }
+
+    private function apiKeyValue(): string
+    {
+        return config('services.qonto.api_login') . ':' . config('services.qonto.api_secret');
     }
 
     private function accessToken(QontoConnection $connection, bool $forceRefresh = false): string
