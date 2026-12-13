@@ -355,7 +355,6 @@ class QontoInvoiceImportService
 
         foreach ($lines as &$line) {
             $line['vat_rate'] = '0';
-            $line['vat_exemption_reason'] = $exemption;
         }
         unset($line);
 
