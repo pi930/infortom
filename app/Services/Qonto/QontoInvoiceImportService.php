@@ -158,7 +158,13 @@ class QontoInvoiceImportService
                 ]);
             }
 
-            $reachable = data_get($invoice, 'client.e_invoicing_reachable') === true;
+            // Qonto exposes e_invoicing_reachable on the client resource,
+            // not on the client invoice resource.
+            $reachable = $this->isClientReachableForEInvoicing(
+                $facture->devis?->qonto_client_id,
+                $connection,
+                $token
+            );
             $sendState = $facture->qonto_einvoicing_status;
 
             if (!$facture->qonto_sent_at && !$sendState) {
@@ -290,6 +296,31 @@ class QontoInvoiceImportService
         }
 
         return (string) $clientId;
+    }
+
+    private function isClientReachableForEInvoicing(?string $clientId, ?QontoConnection $connection, ?string $token): bool
+    {
+        if (!$clientId) {
+            return false;
+        }
+
+        try {
+            $response = $this->request(
+                'get',
+                $this->apiUrl('/v2/clients/' . rawurlencode($clientId)),
+                $connection,
+                [],
+                $token
+            );
+
+            return $response->json('client.e_invoicing_reachable') === true;
+        } catch (Throwable $exception) {
+            // If reachability cannot be confirmed, keep invoice delivery working
+            // through email instead of failing payment processing.
+            Log::warning('Impossible de vérifier l’éligibilité e-facture du client Qonto : ' . $exception->getMessage());
+
+            return false;
+        }
     }
 
     private function parseFrenchAddress(string $address): array
