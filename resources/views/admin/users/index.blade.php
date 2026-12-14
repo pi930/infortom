@@ -66,6 +66,7 @@
                         <th>Adresse</th>
                         <th>Entreprise</th>
                         <th>Reçu le</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -87,6 +88,11 @@
                                 @endif
                             </td>
                             <td>{{ $contact->created_at?->format('d/m/Y H:i') ?: '—' }}</td>
+                            <td>
+                                <a href="{{ route('admin.messages.show', $contact->id) }}" class="btn btn-info btn-sm">
+                                    Voir
+                                </a>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>

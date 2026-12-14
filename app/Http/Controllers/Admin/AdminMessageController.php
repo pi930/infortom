@@ -18,6 +18,13 @@ class AdminMessageController extends Controller
         return view('admin.messages.index', compact('messages'));
     }
 
+    public function show($id)
+    {
+        $message = Message::findOrFail($id);
+
+        return view('admin.messages.show', compact('message'));
+    }
+
     public function repondre($id)
     {
         $message = Message::findOrFail($id);

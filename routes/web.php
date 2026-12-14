@@ -114,6 +114,8 @@ Route::prefix('admin')->middleware(['auth', 'isadmin'])->group(function () {
 
     Route::get('/messages', [AdminMessageController::class, 'index'])
         ->name('admin.messages.index');
+    Route::get('/messages/{id}/show', [AdminMessageController::class, 'show'])
+        ->name('admin.messages.show');
     Route::get('/messages/{id}/repondre', [AdminMessageController::class, 'repondre'])
         ->name('admin.messages.repondre');
     Route::post('/messages/{id}/repondre', [AdminMessageController::class, 'envoyerReponse'])
