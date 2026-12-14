@@ -5,6 +5,8 @@
 @section('content')
 <div class="container">
 
+    <h2 class="mb-3">Comptes utilisateurs</h2>
+
     <div class="table-responsive">
         <table class="table table-bordered bg-white shadow-sm align-middle" style="min-width: 700px;">
             <thead class="table-dark">
@@ -48,6 +50,52 @@
             </tbody>
         </table>
     </div>
+
+    <h2 class="mt-5 mb-3">Contacts reçus depuis le formulaire</h2>
+
+    @if($contacts->isEmpty())
+        <p>Aucune demande de contact pour le moment.</p>
+    @else
+        <div class="table-responsive">
+            <table class="table table-bordered bg-white shadow-sm align-middle" style="min-width: 800px;">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Nom</th>
+                        <th>Email</th>
+                        <th>Téléphone</th>
+                        <th>Adresse</th>
+                        <th>Entreprise</th>
+                        <th>Reçu le</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($contacts as $contact)
+                        <tr>
+                            <td>{{ $contact->name }}</td>
+                            <td style="word-break: break-word;">{{ $contact->email }}</td>
+                            <td>{{ $contact->phone ?: '—' }}</td>
+                            <td style="white-space: pre-line;">{{ $contact->client_address ?: '—' }}</td>
+                            <td>
+                                @if($contact->is_company)
+                                    {{ $contact->company_name ?: '—' }}<br>
+                                    <small>SIREN : {{ $contact->company_siren ?: '—' }}</small>
+                                    @if($contact->company_vat_number)
+                                        <br><small>TVA : {{ $contact->company_vat_number }}</small>
+                                    @endif
+                                @else
+                                    Particulier
+                                @endif
+                            </td>
+                            <td>{{ $contact->created_at?->format('d/m/Y H:i') ?: '—' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        <a href="{{ route('admin.messages.index') }}" class="btn btn-outline-primary btn-sm">
+            Ouvrir les messages et répondre
+        </a>
+    @endif
 
 </div>
 @endsection

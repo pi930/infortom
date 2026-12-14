@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Models\Message;
 
 class AdminUserController extends Controller
 {
@@ -14,7 +15,9 @@ class AdminUserController extends Controller
     public function index()
     {
         $users = User::with('coordonnee')->orderBy('created_at', 'desc')->get();
-        return view('admin.users.index', compact('users'));
+        $contacts = Message::latest()->get();
+
+        return view('admin.users.index', compact('users', 'contacts'));
     }
 
     /**
