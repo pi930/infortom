@@ -14,6 +14,13 @@
 
             {{-- Infos utilisateur --}}
             <strong>{{ $msg->name }} ({{ $msg->email }})</strong><br>
+            <strong>Téléphone :</strong> {{ $msg->phone ?: 'Non renseigné' }}<br>
+            <strong>Adresse postale :</strong> {{ $msg->client_address ?: 'Non renseignée' }}<br>
+            @if($msg->is_company)
+                <strong>Entreprise :</strong> {{ $msg->company_name ?: 'Non renseignée' }}<br>
+                <strong>SIREN :</strong> {{ $msg->company_siren ?: 'Non renseigné' }}<br>
+                <strong>TVA intracommunautaire :</strong> {{ $msg->company_vat_number ?: 'Non renseigné' }}<br>
+            @endif
             <strong>Sujet :</strong> {{ $msg->subject }}<br>
 
             {{-- Message utilisateur --}}

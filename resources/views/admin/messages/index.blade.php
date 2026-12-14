@@ -11,6 +11,7 @@
         <div class="bg-white p-3 mb-3 shadow-sm rounded">
 
             <strong>{{ $msg->name }} ({{ $msg->email }})</strong><br>
+            <strong>Téléphone :</strong> {{ $msg->phone ?: 'Non renseigné' }}<br>
 <strong>Adresse postale :</strong> {{ $msg->client_address ?: 'Non renseignée' }}<br>
 @if($msg->is_company)
     <strong>Entreprise :</strong> {{ $msg->company_name }}<br>

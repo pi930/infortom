@@ -126,6 +126,16 @@
 
         <form action="{{ route('contact.send') }}" method="POST">
             @csrf
+            @if($errors->any())
+                <div class="alert alert-danger" role="alert">
+                    <p class="mb-1">Vérifie les champs du formulaire :</p>
+                    <ul class="mb-0">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
     <div class="form-check mb-3">
     <input
         class="form-check-input"
@@ -177,21 +187,21 @@
     </div>
 </div>
             <label>Adresse postale</label>
-<textarea name="client_address" rows="3">{{ old('client_address') }}</textarea>
+            <textarea name="client_address" rows="3">{{ old('client_address') }}</textarea>
             <label>Sujet *</label>
-            <input type="text" name="subject" required>
+            <input type="text" name="subject" value="{{ old('subject') }}" required>
 
             <label>Nom *</label>
-            <input type="text" name="name" required>
+            <input type="text" name="name" value="{{ old('name') }}" required>
 
             <label>Adresse e-mail *</label>
-            <input type="email" name="email" required>
+            <input type="email" name="email" value="{{ old('email') }}" required>
 
             <label>Téléphone</label>
-            <input type="text" name="phone">
+            <input type="text" name="phone" value="{{ old('phone') }}">
 
             <label>Message *</label>
-            <textarea name="message" required></textarea>
+            <textarea name="message" required>{{ old('message') }}</textarea>
 
             <button type="submit" class="contact-btn">Envoyer ma demande</button>
         </form>
