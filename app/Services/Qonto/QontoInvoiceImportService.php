@@ -149,13 +149,28 @@ class QontoInvoiceImportService
             $invoice = $detailsResponse->json('client_invoice', []);
 
             if (($invoice['status'] ?? null) === 'draft') {
-                $finalized = $this->request('post', $baseUrl . '/finalize', $connection, [], $token);
-                $invoice = $finalized->json('client_invoice', $invoice);
+                $this->request('post', $baseUrl . '/finalize', $connection, [], $token);
+                $finalizedDetails = $this->request('get', $baseUrl, $connection, [], $token);
+                $invoice = $finalizedDetails->json('client_invoice', $invoice);
+                if (($invoice['status'] ?? null) === 'draft') {
+                    throw new RuntimeException('Qonto a conservé la facture en brouillon. Elle ne sera pas envoyée au client sous forme de pro forma.');
+                }
                 $facture->update([
                     'numero' => $invoice['number'] ?? $facture->numero,
                     'qonto_invoice_url' => $invoice['invoice_url'] ?? $facture->qonto_invoice_url,
                     'qonto_status' => 'created',
                 ]);
+            }
+
+            // Stripe has already confirmed this payment. Record it in Qonto
+            // before sending so Qonto's email cannot present it as unpaid.
+            if (($invoice['status'] ?? null) !== 'paid') {
+                $this->request('post', $baseUrl . '/mark_as_paid', $connection, [
+                    'paid_at' => optional($facture->devis?->paiement_date)->toDateString()
+                        ?? optional($facture->date_facture)->toDateString()
+                        ?? now()->toDateString(),
+                ], $token);
+                $invoice['status'] = 'paid';
             }
 
             // Qonto exposes e_invoicing_reachable on the client resource,
@@ -177,8 +192,8 @@ class QontoInvoiceImportService
                 } else {
                     $this->request('post', $baseUrl . '/send', $connection, [
                         'send_to' => [$facture->devis?->client_email],
-                        'email_title' => 'Votre facture ' . $facture->numero . ' – Infortom',
-                        'email_body' => 'Veuillez trouver votre facture Infortom. Le paiement a été reçu par carte.',
+                        'email_title' => 'Facture acquittée ' . $facture->numero . ' – Infortom',
+                        'email_body' => 'Veuillez trouver votre facture acquittée ' . $facture->numero . '. Le règlement correspondant a été reçu par carte via Stripe. Aucun paiement supplémentaire n’est attendu pour cette facture.',
                     ], $token);
                     $facture->update([
                         'qonto_sent_at' => now(),
@@ -195,22 +210,14 @@ class QontoInvoiceImportService
                 } else {
                     $this->request('post', $baseUrl . '/send', $connection, [
                         'send_to' => [$facture->devis?->client_email],
-                        'email_title' => 'Votre facture ' . $facture->numero . ' – Infortom',
-                        'email_body' => 'Veuillez trouver votre facture Infortom. Le paiement a été reçu par carte.',
+                        'email_title' => 'Facture acquittée ' . $facture->numero . ' – Infortom',
+                        'email_body' => 'Veuillez trouver votre facture acquittée ' . $facture->numero . '. Le règlement correspondant a été reçu par carte via Stripe. Aucun paiement supplémentaire n’est attendu pour cette facture.',
                     ], $token);
                     $facture->update([
                         'qonto_sent_at' => now(),
                         'qonto_einvoicing_status' => 'email_sent',
                     ]);
                 }
-            }
-
-            if (($invoice['status'] ?? null) !== 'paid') {
-                $this->request('post', $baseUrl . '/mark_as_paid', $connection, [
-                    'paid_at' => optional($facture->devis?->paiement_date)->toDateString()
-                        ?? optional($facture->date_facture)->toDateString()
-                        ?? now()->toDateString(),
-                ], $token);
             }
 
             $facture->update([
