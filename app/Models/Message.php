@@ -10,6 +10,8 @@ protected $fillable = [
     'name',
     'email',
     'client_address',
+    'client_postal_code',
+    'client_city',
     'subject',
     'message',
     'phone',

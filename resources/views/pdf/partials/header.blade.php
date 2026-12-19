@@ -42,6 +42,7 @@
     {{ $devis->client_email }}
 </p>
 <p><strong>Adresse postale :</strong> {{ $devis->client_address ?: 'Non renseignée' }}</p>
+<p><strong>Code postal et ville :</strong> {{ trim(($devis->client_postal_code ?? '') . ' ' . ($devis->client_city ?? '')) ?: 'Non renseignés' }}</p>
 
 <h3>Prestations</h3>
 

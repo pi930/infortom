@@ -13,6 +13,8 @@
             <strong>{{ $msg->name }} ({{ $msg->email }})</strong><br>
             <strong>Téléphone :</strong> {{ $msg->phone ?: 'Non renseigné' }}<br>
 <strong>Adresse postale :</strong> {{ $msg->client_address ?: 'Non renseignée' }}<br>
+<strong>Code postal :</strong> {{ $msg->client_postal_code ?: 'Non renseigné' }}<br>
+<strong>Ville :</strong> {{ $msg->client_city ?: 'Non renseignée' }}<br>
 @if($msg->is_company)
     <strong>Entreprise :</strong> {{ $msg->company_name }}<br>
     <strong>SIREN :</strong> {{ $msg->company_siren }}<br>
@@ -48,6 +50,8 @@
                     'client_name' => $msg->name,
                     'client_email' => $msg->email,
                     'client_address' => $msg->client_address,
+                    'client_postal_code' => $msg->client_postal_code,
+                    'client_city' => $msg->client_city,
                     'is_company' => $msg->is_company,
 'company_name' => $msg->company_name,
 'company_siren' => $msg->company_siren,

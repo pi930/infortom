@@ -14,9 +14,19 @@
                    value="{{ $client_name ?? '' }}" required>
         </div>
         <div class="mb-3">
-    <label class="form-label">Adresse postale du client</label>
+    <label class="form-label">Rue et numéro du client</label>
     <textarea name="client_address" class="form-control" rows="3" required>{{ old('client_address', $client_address ?? '') }}</textarea>
 </div>
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label for="client_postal_code" class="form-label">Code postal</label>
+                <input type="text" name="client_postal_code" id="client_postal_code" class="form-control" maxlength="10" autocomplete="postal-code" value="{{ old('client_postal_code', $client_postal_code ?? '') }}" required>
+            </div>
+            <div class="col-md-8 mb-3">
+                <label for="client_city" class="form-label">Ville</label>
+                <input type="text" name="client_city" id="client_city" class="form-control" maxlength="100" autocomplete="address-level2" value="{{ old('client_city', $client_city ?? '') }}" required>
+            </div>
+        </div>
         <div class="mb-3">
             <label class="form-label">Email du client</label>
             <input type="email" name="client_email" class="form-control"

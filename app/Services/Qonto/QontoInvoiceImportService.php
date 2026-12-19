@@ -259,7 +259,11 @@ class QontoInvoiceImportService
             return (string) $existing['id'];
         }
 
-        $address = $this->parseFrenchAddress((string) $devis->client_address);
+        $address = $this->parseFrenchAddress(
+            (string) $devis->client_address,
+            $devis->client_postal_code,
+            $devis->client_city
+        );
         $payload = [
             'kind' => $company ? 'company' : 'individual',
             'email' => $devis->client_email,
@@ -323,8 +327,25 @@ class QontoInvoiceImportService
         }
     }
 
-    private function parseFrenchAddress(string $address): array
+    private function parseFrenchAddress(string $address, ?string $postalCode = null, ?string $city = null): array
     {
+        $postalCode = trim((string) $postalCode);
+        $city = trim((string) $city);
+
+        if ($postalCode !== '' && $city !== '') {
+            $street = trim($address, " \t\n\r\0\x0B,;");
+            if ($street === '') {
+                throw new RuntimeException('L’adresse du client doit inclure le numéro et le nom de la voie pour Qonto.');
+            }
+
+            return [
+                'street_address' => mb_substr($street, 0, 255),
+                'city' => mb_substr($city, 0, 100),
+                'zip_code' => mb_substr($postalCode, 0, 10),
+                'country_code' => 'FR',
+            ];
+        }
+
         if (!preg_match('/\b(?<zip>\d{5})\s+(?<city>[^,;\r\n]+)/u', $address, $match, PREG_OFFSET_CAPTURE)) {
             throw new RuntimeException('L’adresse du client doit contenir un code postal et une ville (ex. 06400 Cannes) pour Qonto.');
         }

@@ -12,6 +12,8 @@
         <p class="mb-1"><strong>Email :</strong> {{ $message->email }}</p>
         <p class="mb-1"><strong>Téléphone :</strong> {{ $message->phone ?: 'Non renseigné' }}</p>
         <p class="mb-1"><strong>Adresse :</strong> {{ $message->client_address ?: 'Non renseignée' }}</p>
+        <p class="mb-1"><strong>Code postal :</strong> {{ $message->client_postal_code ?: 'Non renseigné' }}</p>
+        <p class="mb-1"><strong>Ville :</strong> {{ $message->client_city ?: 'Non renseignée' }}</p>
 
         @if($message->is_company)
             <p class="mb-1"><strong>Entreprise :</strong> {{ $message->company_name ?: 'Non renseignée' }}</p>

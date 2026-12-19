@@ -13,6 +13,8 @@
     <p><strong>Numéro de TVA :</strong> {{ $devis->company_vat_number ?: 'Non renseigné' }}</p>
 @endif
     <p><strong>Adresse postale :</strong> {{ $devis->client_address ?: 'Non renseignée' }}</p>
+    <p><strong>Code postal :</strong> {{ $devis->client_postal_code ?: 'Non renseigné' }}</p>
+    <p><strong>Ville :</strong> {{ $devis->client_city ?: 'Non renseignée' }}</p>
 
     <hr>
 

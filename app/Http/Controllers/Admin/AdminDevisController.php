@@ -25,10 +25,14 @@ class AdminDevisController extends Controller
         'depannage' => 60,
     ];
 
+    $existingUser = User::where('email', $request->query('client_email'))->first();
+
     return view('admin.devis.create', [
         'client_name' => $request->query('client_name', ''),
         'client_email' => $request->query('client_email', ''),
-        'client_address' => $request->query('client_address', ''),
+        'client_address' => $request->query('client_address') ?: ($existingUser?->address ?? ''),
+        'client_postal_code' => $request->query('client_postal_code') ?: ($existingUser?->postal_code ?? ''),
+        'client_city' => $request->query('client_city') ?: ($existingUser?->city ?? ''),
         'is_company' => $request->boolean('is_company'),
         'company_name' => $request->query('company_name', ''),
         'company_siren' => $request->query('company_siren', ''),
@@ -44,6 +48,8 @@ class AdminDevisController extends Controller
     'client_name' => 'required|string|max:255',
     'client_email' => 'required|email|max:255',
     'client_address' => 'required|string|max:1000',
+    'client_postal_code' => 'required|string|max:10',
+    'client_city' => 'required|string|max:100',
 
     'is_company' => 'nullable|boolean',
     'company_name' => 'nullable|string|required_if:is_company,1|max:255',
@@ -113,6 +119,8 @@ $isCompany = $request->boolean('is_company');
             'client_name' => $validated['client_name'],
 'client_email' => $validated['client_email'],
 'client_address' => $validated['client_address'],
+'client_postal_code' => $validated['client_postal_code'],
+'client_city' => $validated['client_city'],
             'items' => $selected,
             'total_ht' => $total_ht,
             'tva' => $tva,

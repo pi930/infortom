@@ -13,6 +13,8 @@ class Devis extends Model
     'client_name',
     'client_email',
     'client_address',
+    'client_postal_code',
+    'client_city',
     'items',
     'total_ht',
     'tva',

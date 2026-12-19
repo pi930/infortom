@@ -152,18 +152,19 @@
 
 <div id="company-fields" @if(!old('is_company')) hidden @endif>
     <div class="mb-3">
-        <label for="company_name">Raison sociale</label>
+        <label for="company_name">Raison sociale *</label>
         <input
             type="text"
             name="company_name"
             id="company_name"
             class="form-control"
             value="{{ old('company_name') }}"
+            maxlength="255"
         >
     </div>
 
     <div class="mb-3">
-        <label for="company_siren">SIREN</label>
+        <label for="company_siren">SIREN *</label>
         <input
             type="text"
             name="company_siren"
@@ -186,8 +187,12 @@
         >
     </div>
 </div>
-            <label>Adresse postale</label>
-            <textarea name="client_address" rows="3">{{ old('client_address') }}</textarea>
+            <label for="client_address">Rue et numéro *</label>
+            <textarea name="client_address" id="client_address" rows="3" required>{{ old('client_address') }}</textarea>
+            <label for="client_postal_code">Code postal *</label>
+            <input type="text" name="client_postal_code" id="client_postal_code" maxlength="10" autocomplete="postal-code" value="{{ old('client_postal_code') }}" required>
+            <label for="client_city">Ville *</label>
+            <input type="text" name="client_city" id="client_city" maxlength="100" autocomplete="address-level2" value="{{ old('client_city') }}" required>
             <label>Sujet *</label>
             <input type="text" name="subject" value="{{ old('subject') }}" required>
 
@@ -197,8 +202,8 @@
             <label>Adresse e-mail *</label>
             <input type="email" name="email" value="{{ old('email') }}" required>
 
-            <label>Téléphone</label>
-            <input type="text" name="phone" value="{{ old('phone') }}">
+            <label for="phone">Téléphone *</label>
+            <input type="text" name="phone" id="phone" value="{{ old('phone') }}" required maxlength="20" autocomplete="tel">
 
             <label>Message *</label>
             <textarea name="message" required>{{ old('message') }}</textarea>
@@ -212,9 +217,13 @@
 document.addEventListener('DOMContentLoaded', function () {
     const checkbox = document.getElementById('is_company');
     const fields = document.getElementById('company-fields');
+    const companyName = document.getElementById('company_name');
+    const companySiren = document.getElementById('company_siren');
 
     function toggleCompanyFields() {
         fields.hidden = !checkbox.checked;
+        companyName.required = checkbox.checked;
+        companySiren.required = checkbox.checked;
     }
 
     checkbox.addEventListener('change', toggleCompanyFields);
