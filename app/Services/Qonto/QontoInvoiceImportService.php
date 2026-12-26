@@ -173,51 +173,18 @@ class QontoInvoiceImportService
                 $invoice['status'] = 'paid';
             }
 
-            // Qonto exposes e_invoicing_reachable on the client resource,
-            // not on the client invoice resource.
-            $reachable = $this->isClientReachableForEInvoicing(
-                $facture->devis?->qonto_client_id,
-                $connection,
-                $token
-            );
             $sendState = $facture->qonto_einvoicing_status;
 
-            if (!$facture->qonto_sent_at && !$sendState) {
-                if ($reachable) {
-                    $this->request('post', $baseUrl . '/send_by_einvoice', $connection, [], $token);
-                    $facture->update([
-                        'qonto_sent_at' => now(),
-                        'qonto_einvoicing_status' => 'processing',
-                    ]);
-                } else {
-                    $this->request('post', $baseUrl . '/send', $connection, [
-                        'send_to' => [$facture->devis?->client_email],
-                        'email_title' => 'Facture acquittée ' . $facture->numero . ' – Infortom',
-                        'email_body' => 'Veuillez trouver votre facture acquittée ' . $facture->numero . '. Le règlement correspondant a été reçu par carte via Stripe. Aucun paiement supplémentaire n’est attendu pour cette facture.',
-                    ], $token);
-                    $facture->update([
-                        'qonto_sent_at' => now(),
-                        'qonto_einvoicing_status' => 'email_sent',
-                    ]);
-                }
-            } elseif ($manualRetry && $sendState === 'failed') {
-                if ($reachable) {
-                    $this->request('post', $baseUrl . '/send_by_einvoice', $connection, [], $token);
-                    $facture->update([
-                        'qonto_sent_at' => now(),
-                        'qonto_einvoicing_status' => 'processing',
-                    ]);
-                } else {
-                    $this->request('post', $baseUrl . '/send', $connection, [
-                        'send_to' => [$facture->devis?->client_email],
-                        'email_title' => 'Facture acquittée ' . $facture->numero . ' – Infortom',
-                        'email_body' => 'Veuillez trouver votre facture acquittée ' . $facture->numero . '. Le règlement correspondant a été reçu par carte via Stripe. Aucun paiement supplémentaire n’est attendu pour cette facture.',
-                    ], $token);
-                    $facture->update([
-                        'qonto_sent_at' => now(),
-                        'qonto_einvoicing_status' => 'email_sent',
-                    ]);
-                }
+            if ((!$facture->qonto_sent_at && !$sendState) || ($manualRetry && $sendState === 'failed')) {
+                $this->request('post', $baseUrl . '/send', $connection, [
+                    'send_to' => [$facture->devis?->client_email],
+                    'email_title' => 'Facture acquittée ' . $facture->numero . ' – Infortom',
+                    'email_body' => 'Veuillez trouver votre facture acquittée ' . $facture->numero . '. Le règlement correspondant a été reçu par carte via Stripe. Aucun paiement supplémentaire n’est attendu pour cette facture.',
+                ], $token);
+                $facture->update([
+                    'qonto_sent_at' => now(),
+                    'qonto_einvoicing_status' => 'email_sent',
+                ]);
             }
 
             $facture->update([
@@ -307,31 +274,6 @@ class QontoInvoiceImportService
         }
 
         return (string) $clientId;
-    }
-
-    private function isClientReachableForEInvoicing(?string $clientId, ?QontoConnection $connection, ?string $token): bool
-    {
-        if (!$clientId) {
-            return false;
-        }
-
-        try {
-            $response = $this->request(
-                'get',
-                $this->apiUrl('/v2/clients/' . rawurlencode($clientId)),
-                $connection,
-                [],
-                $token
-            );
-
-            return $response->json('client.e_invoicing_reachable') === true;
-        } catch (Throwable $exception) {
-            // If reachability cannot be confirmed, keep invoice delivery working
-            // through email instead of failing payment processing.
-            Log::warning('Impossible de vérifier l’éligibilité e-facture du client Qonto : ' . $exception->getMessage());
-
-            return false;
-        }
     }
 
     private function parseFrenchAddress(string $address, ?string $postalCode = null, ?string $city = null): array
