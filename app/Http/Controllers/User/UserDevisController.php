@@ -56,21 +56,22 @@ public function uploadBoth(Request $request, $id)
     $devis = Devis::findOrFail($id);
     abort_if($devis->user_id !== auth()->id(), 403);
 
-    if (!$request->hasFile('contrat_pdf_both')) {
-        return back()->with('error', 'Aucun fichier reçu.');
+    $validated = $request->validate([
+        'contrat_pdf_both' => ['required', 'file', 'mimes:pdf', 'max:10240'],
+    ]);
+
+    $file = $validated['contrat_pdf_both'];
+    $path = $file->storeAs('contrats_signes_both', 'devis_' . $devis->id . '.pdf', 'public');
+    if (!$path) {
+        return back()->with('error', 'Le fichier n’a pas pu être enregistré.');
     }
 
-    $file = $request->file('contrat_pdf_both');
-    $filename = time() . '_both_' . $file->getClientOriginalName();
-
-    Storage::disk('public')->putFileAs(
-        'contrats_signes_both',
-        $file,
-        $filename
-    );
-
-    $devis->contrat_pdf_both = 'contrats_signes_both/' . $filename;
+    $previousPath = $devis->contrat_pdf_both;
+    $devis->contrat_pdf_both = $path;
     $devis->save();
+    if ($previousPath && $previousPath !== $path) {
+        Storage::disk('public')->delete($previousPath);
+    }
 
     return back()->with('success', 'Contrat signé des deux parties importé.');
 }

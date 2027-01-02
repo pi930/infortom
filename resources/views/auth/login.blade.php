@@ -35,6 +35,11 @@
         <h2 style="text-align:center; margin-bottom:30px; color:white;">
             Connexion
         </h2>
+        @if (session('status'))
+            <div role="status" style="color:#155724; margin-bottom:15px;">
+                {{ session('status') }}
+            </div>
+        @endif
         @if ($errors->any())
     <div role="alert" style="color:#b00020; margin-bottom:15px;">
         {{ $errors->first() }}

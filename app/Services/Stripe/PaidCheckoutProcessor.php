@@ -27,17 +27,34 @@ class PaidCheckoutProcessor
         }
 
         $facture = DB::transaction(function () use ($session, $devisId, $type) {
+            $sessionId = (string) ($session->id ?? '');
+            if ($sessionId === '') {
+                throw new RuntimeException('Session Stripe sans identifiant.');
+            }
+
             $devis = Devis::query()->lockForUpdate()->find($devisId);
             if (!$devis) {
                 throw new RuntimeException("Devis #{$devisId} introuvable.");
             }
 
-            $alreadyProcessed = $devis->paiement_date && $devis->paiement_type === $type;
+            // Read the ledger after locking the quote so concurrent webhook retries see
+            // the first transaction's invoice association and return it idempotently.
+            $checkout = DB::table('stripe_checkout_sessions')
+                ->where('stripe_session_id', $sessionId)
+                ->lockForUpdate()
+                ->first();
+            if ($checkout?->facture_id) {
+                return Facture::query()->findOrFail($checkout->facture_id);
+            }
+            if ($checkout && ((int) $checkout->devis_id !== (int) $devisId || $checkout->type !== $type)) {
+                throw new RuntimeException('La session Stripe ne correspond pas au paiement enregistré.');
+            }
+
             $expected = match ($type) {
-                'total' => (!$devis->paiement_date || $alreadyProcessed)
+                'total' => !$devis->paiement_date
                     ? (int) round((float) $devis->total_ttc * 100) : null,
-                'acompte' => $devis->acompte_possible && (!$devis->paiement_date || $alreadyProcessed) ? 10000 : null,
-                'reste' => in_array($devis->paiement_type, ['acompte', 'reste'], true)
+                'acompte' => $devis->acompte_possible && !$devis->paiement_date ? 10000 : null,
+                'reste' => $devis->paiement_type === 'acompte'
                     ? (int) round(((float) $devis->total_ttc - 100) * 100) : null,
             };
             if ($expected === null || (int) ($session->amount_total ?? -1) !== $expected
@@ -62,14 +79,27 @@ class PaidCheckoutProcessor
                 ]);
             }
 
-            if (!$devis->paiement_date || $devis->paiement_type !== $type) {
-                if ($type === 'acompte' && $devis->paiement_date) {
-                    throw new RuntimeException('Un acompte est déjà enregistré pour ce devis.');
-                }
-                $devis->update([
-                    'statut' => $type === 'acompte' ? 'acompte_payé' : 'payé',
-                    'paiement_type' => $type,
-                    'paiement_date' => now(),
+            $devis->update([
+                'statut' => $type === 'acompte' ? 'acompte_payé' : 'payé',
+                'paiement_type' => $type,
+                'paiement_date' => now(),
+            ]);
+
+            if ($checkout) {
+                DB::table('stripe_checkout_sessions')->where('id', $checkout->id)->update([
+                    'status' => 'paid', 'facture_id' => $facture->id, 'updated_at' => now(),
+                ]);
+            } else {
+                // Retain a unique record for legacy Stripe sessions created before this migration.
+                DB::table('stripe_checkout_sessions')->insert([
+                    'devis_id' => $devis->id,
+                    'type' => $type,
+                    'idempotency_key' => 'legacy-' . hash('sha256', $sessionId),
+                    'stripe_session_id' => $sessionId,
+                    'status' => 'paid',
+                    'facture_id' => $facture->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
             }
 

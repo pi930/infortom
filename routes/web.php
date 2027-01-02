@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AdminPaiementController;
 use App\Http\Controllers\Admin\AdminServiceConfigController;
 use App\Http\Controllers\Admin\AdminUserController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use App\Models\User;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Admin\QontoConnectionController;
 use App\Http\Controllers\Admin\QontoInvoiceController;
@@ -62,15 +63,25 @@ Route::post('/login', [LoginController::class, 'login'])
     ->middleware('throttle:5,1');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/register', [RegisterController::class, 'showRegisterForm'])->name('register');
-Route::post('/register', [RegisterController::class, 'register']);
+Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:5,1');
 Route::get('/password/forgot', [ForgotPasswordController::class, 'showLinkRequestForm'])
     ->name('password.request');
 Route::post('/password/email', [ForgotPasswordController::class, 'sendResetLinkEmail'])
+    ->middleware('throttle:5,1')
     ->name('password.email');
 Route::get('/password/reset/{token}', [ResetPasswordController::class, 'showResetForm'])
     ->name('password.reset');
 Route::post('/password/reset', [ResetPasswordController::class, 'reset'])
+    ->middleware('throttle:5,1')
     ->name('password.update');
+
+Route::get('/email/verify/{id}/{hash}', function (int $id, string $hash) {
+    $user = User::findOrFail($id);
+    abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
+    $user->markEmailAsVerified();
+
+    return redirect()->route('login')->with('status', 'Adresse e-mail confirmée. Vous pouvez vous connecter.');
+})->middleware('signed')->name('verification.verify');
 
 // Cette confirmation est protégée par une URL signée envoyée par e-mail.
 Route::get('/admin/rendezvous/confirm/{id}', [AdminRendezVousController::class, 'confirm'])

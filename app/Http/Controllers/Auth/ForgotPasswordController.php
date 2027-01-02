@@ -26,8 +26,7 @@ class ForgotPasswordController extends Controller
             $request->only('email')
         );
 
-        return $status === Password::RESET_LINK_SENT
-            ? back()->with('status', 'Un email de réinitialisation vous a été envoyé.')
-            : back()->withErrors(['email' => 'Impossible d\'envoyer le lien à cette adresse.']);
+        // Keep the public response identical for known, unknown and throttled addresses.
+        return back()->with('status', 'Si un compte correspond à cette adresse, un lien de réinitialisation sera envoyé.');
     }
 }
